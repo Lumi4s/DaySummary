@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
 
 	"github.com/joho/godotenv"
@@ -12,7 +13,7 @@ func main() {
 		log.Fatal("failed to load .env file")
 	}
 
-	server_addr := os.Getenv("SERVER_IP")
+	log.Println(os.Getenv("SERVER_PORT"))
 
-	log.Println(server_addr)
+	http.ListenAndServe(":"+os.Getenv("SERVER_PORT"), nil)
 }
