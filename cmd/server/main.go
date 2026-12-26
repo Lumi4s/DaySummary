@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/json"
 	"log"
 	"net/http"
 	"os"
 
+	"github.com/Lumi4s/DaySummary/internal/protocol"
 	"github.com/joho/godotenv"
 )
 
@@ -15,5 +17,34 @@ func main() {
 
 	log.Println(os.Getenv("SERVER_PORT"))
 
-	http.ListenAndServe(":"+os.Getenv("SERVER_PORT"), nil)
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/events", eventsHandler)
+
+	http.ListenAndServe(":"+os.Getenv("SERVER_PORT"), mux)
+}
+
+func eventsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var data protocol.BatchRequest
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	log.Printf("Device: %s", data.Device)
+
+	for _, event := range data.Events {
+		log.Printf("App: %s | Title: %s | Duration: %s",
+			event.App,
+			event.Title,
+			event.Duration(),
+		)
+	}
+
+	w.WriteHeader(http.StatusAccepted)
 }
