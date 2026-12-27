@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Lumi4s/DaySummary/internal/protocol"
+	"github.com/Lumi4s/DaySummary/internal/store"
 	"github.com/joho/godotenv"
 )
 
@@ -25,6 +26,7 @@ func main() {
 }
 
 func eventsHandler(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -36,6 +38,7 @@ func eventsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// TODO: delete later
 	log.Printf("Device: %s", data.Device)
 
 	for _, event := range data.Events {
@@ -45,6 +48,10 @@ func eventsHandler(w http.ResponseWriter, r *http.Request) {
 			event.Duration(),
 		)
 	}
+
+	storage := store.Store{Dir: "storage_directory/"}
+
+	storage.Append(data.Events)
 
 	w.WriteHeader(http.StatusAccepted)
 }
