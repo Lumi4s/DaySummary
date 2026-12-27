@@ -3,6 +3,7 @@
 !.env.example
 
 config.json
+storage_directory/*
 
 *.pem
 *.key
