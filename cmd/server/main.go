@@ -8,6 +8,7 @@ import (
 
 	"github.com/Lumi4s/DaySummary/internal/protocol"
 	"github.com/Lumi4s/DaySummary/internal/store"
+	"github.com/Lumi4s/DaySummary/internal/telegram"
 	"github.com/joho/godotenv"
 )
 
@@ -15,6 +16,13 @@ func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Fatal("failed to load .env file")
 	}
+
+	tgBot, err := telegram.CreateBot(os.Getenv("TELEGRAM_BOT_TOKEN"))
+	if err != nil {
+		log.Printf("%v. Bot features won't be available.", err)
+	}
+
+	go tgBot.StartBot()
 
 	log.Println(os.Getenv("SERVER_PORT"))
 
