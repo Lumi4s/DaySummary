@@ -34,11 +34,12 @@ func (s *Store) Append(events []protocol.Event) error {
 	}
 
 	// saving
-	if err := os.MkdirAll(filepath.Dir(s.Dir), 0o755); err != nil {
+	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}
 
-	file, err := os.OpenFile(s.Dir+currentDate+".jsonl", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	file, err := os.OpenFile(filepath.Join(s.Dir, currentDate+".jsonl"),
+		os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}

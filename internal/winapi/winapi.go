@@ -69,7 +69,7 @@ func getProcessName(pid uint32) (string, error) {
 
 	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
-		return "", nil
+		return "", err
 	}
 	defer windows.CloseHandle(handle)
 

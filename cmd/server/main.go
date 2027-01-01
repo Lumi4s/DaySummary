@@ -37,7 +37,7 @@ func main() {
 
 	mux.HandleFunc("/events", srv.eventsHandler)
 
-	if err := http.ListenAndServe(":"+os.Getenv("SERVER_PORT"), mux); err != nil && errors.Is(err, http.ErrServerClosed) {
+	if err := http.ListenAndServe(":"+os.Getenv("SERVER_PORT"), mux); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal("server failed: %v", err)
 	}
 }
@@ -67,9 +67,7 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// ==================================
 
-	storage := store.Store{Dir: "storage_directory/"}
-
-	storage.Append(data.Events)
+	s.store.Append(data.Events)
 
 	w.WriteHeader(http.StatusAccepted)
 }
