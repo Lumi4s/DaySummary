@@ -10,18 +10,18 @@ type Bot struct {
 	botApi *tgbotapi.BotAPI
 }
 
-func CreateBot(token string) (Bot, error) {
+func CreateBot(token string) (*Bot, error) {
 	log.Printf("Creating bot...")
 	var bot Bot
 	var err error
 	bot.botApi, err = tgbotapi.NewBotAPI(token)
 	if err != nil {
-		return bot, err
+		return &bot, err
 	}
 
 	bot.botApi.Debug = true
 
-	return bot, nil
+	return &bot, nil
 }
 
 func (b *Bot) StartBot() {
@@ -32,9 +32,21 @@ func (b *Bot) StartBot() {
 
 	for update := range updates {
 		if update.Message != nil {
+			if update.Message.IsCommand() {
+				go b.handleCommand(update.Message)
+			}
+
 			msg := tgbotapi.NewMessage(update.Message.Chat.ID, update.Message.Text)
 
 			b.botApi.Send(msg)
 		}
+	}
+}
+
+// TODO:
+func (b *Bot) handleCommand(message *tgbotapi.Message) {
+	switch message.Command() {
+	case "getTodaySummary":
+		// msg := tgbotapi.NewMessage(message.Chat.ID, )
 	}
 }
