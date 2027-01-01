@@ -10,7 +10,7 @@ import (
 	"github.com/Lumi4s/DaySummary/internal/protocol"
 )
 
-func (s *Store) Append(events []protocol.Event) {
+func (s *Store) Append(events []protocol.Event) error {
 	currentDate := time.Now().Format(time.DateOnly)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -30,26 +30,27 @@ func (s *Store) Append(events []protocol.Event) {
 	}
 
 	if len(timeline) == 0 {
-		return
+		return nil
 	}
 
 	// saving
 	if err := os.MkdirAll(filepath.Dir(s.Dir), 0o755); err != nil {
-		log.Fatalf("Cant make parent directory: %v", err)
-		return
+		return err
 	}
 
 	file, err := os.OpenFile(s.Dir+currentDate+".jsonl", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
-		log.Printf("%v", err)
-		return
+		return err
 	}
 	defer file.Close()
 
 	enc := json.NewEncoder(file)
 
 	for _, e := range timeline {
-		enc.Encode(e)
+		if err := enc.Encode(e); err != nil {
+			return err
+		}
 	}
 	log.Printf("Successfully saved batch: %v events.", len(timeline))
+	return nil
 }

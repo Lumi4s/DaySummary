@@ -1,9 +1,11 @@
+//go:build windows
+
 package winapi
 
 import (
 	"fmt"
+	"path/filepath"
 	"syscall"
-	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -28,30 +30,55 @@ func CreateWinapi() *Winapi {
 		getWindowThreadPID:  getWindowThreadPID}
 }
 
-func (w *Winapi) StartWinapi() {
-	for {
-		time.Sleep(500 * time.Millisecond)
-		hwnd, _, _ := w.getForegroundWindow.Call()
+func (w *Winapi) GetActiveWindow() (app, title string, ok bool) {
+	hwnd, _, _ := w.getForegroundWindow.Call()
 
-		if hwnd == 0 {
-			continue
-		}
-
-		buf := make([]uint16, 512)
-		w.getWindowText.Call(
-			hwnd,
-			uintptr(unsafe.Pointer(&buf[0])),
-			uintptr(len(buf)),
-		)
-
-		title := syscall.UTF16ToString(buf)
-
-		var pid uint32
-		w.getWindowThreadPID.Call(
-			hwnd,
-			uintptr(unsafe.Pointer(&pid)),
-		)
-
-		fmt.Printf("PID: %d | Window: %s\n", pid, title)
+	if hwnd == 0 {
+		return "", "", false
 	}
+
+	buf := make([]uint16, 512)
+	w.getWindowText.Call(
+		hwnd,
+		uintptr(unsafe.Pointer(&buf[0])),
+		uintptr(len(buf)),
+	)
+
+	title = syscall.UTF16ToString(buf)
+
+	var pid uint32
+	w.getWindowThreadPID.Call(
+		hwnd,
+		uintptr(unsafe.Pointer(&pid)),
+	)
+
+	var err error
+	app, err = getProcessName(pid)
+	if err != nil {
+		return "", "", false
+	}
+
+	fmt.Printf("PID: %d | Window: %s\n", pid, title)
+	return app, title, true
+}
+
+func getProcessName(pid uint32) (string, error) {
+	if pid == 0 {
+		return "", nil
+	}
+
+	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return "", nil
+	}
+	defer windows.CloseHandle(handle)
+
+	buf := make([]uint16, windows.MAX_PATH)
+	size := uint32(len(buf))
+	if err := windows.QueryFullProcessImageName(handle, 0, &buf[0], &size); err != nil {
+		return "", err
+	}
+
+	fullpath := windows.UTF16ToString(buf[:size])
+	return filepath.Base(fullpath), nil
 }
